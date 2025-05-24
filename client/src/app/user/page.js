@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { userABI, userContractAddress } from '../../contract/contract';
 import { useAccount, useContract, useProvider, useSendTransaction } from '@starknet-react/core';
 import { shortString } from 'starknet';
-
+import { useRouter } from 'next/navigation';
 const UserRegistration = () => {
   const { address } = useAccount();
   const provider = useProvider();
@@ -12,7 +12,7 @@ const UserRegistration = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
-
+  const router = useRouter();
   const { contract } = useContract({
     address: userContractAddress,
     abi: userABI,
@@ -43,6 +43,7 @@ const UserRegistration = () => {
       const res = await sendAsync();
       console.log(res);
       setSuccess(true);
+      router.push('/start');
       setName('');
     } catch (err) {
       console.error('Registration error:', err);

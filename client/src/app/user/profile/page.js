@@ -10,6 +10,8 @@ import {
 import ArtistRegistration from '../../../components/ArtistRegistration'
 import Link from 'next/link'
 import { truncateAddress } from '../../../utils/format'
+import { useRouter } from 'next/navigation'
+import { num } from 'starknet'
 
 const Page = () => {
   const { address } = useAccount()
@@ -25,6 +27,7 @@ const Page = () => {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('favorites')
   const [isRegistered, setIsRegistered] = useState(false)
+  const router = useRouter()
   const fetchFavourites = async () => {
     try {
       const addresses = await userContract.call('get_favorites', [address])
@@ -34,7 +37,7 @@ const Page = () => {
           artistAddress,
         ])
         favs.push({
-          address: artistAddress,
+          address: num.toHex64(artistAddress),
           name: decimalToAscii(res.name),
           image: res.artist_profile,
         })
@@ -66,14 +69,14 @@ const Page = () => {
 
   const fecthUserProfile = async () => {
     setUserLoading(true)
-    const isReg = await userContract.call('is_registered', [address]);
-    if(!isReg){
-        setIsRegistered(false);
-        setUserLoading(false);
-        return;
+    const isReg = await userContract.call('is_registered', [address])
+    if (!isReg) {
+      setIsRegistered(false)
+      setUserLoading(false)
+      return
     }
     try {
-        setIsRegistered(true);
+      setIsRegistered(true)
       const user = await userContract.call('get_user_profile', [address])
       await fetchFavourites()
       await fetchLikedSongs()
@@ -118,6 +121,7 @@ const Page = () => {
     setArtistLoading(true)
     try {
       const check = await artistContract.call('is_registered_artist', [address])
+      console.log('is artist', check)
       if (check) {
         setIsArtist(true)
         const artist = await artistContract.call('get_artist_profile', [
@@ -132,6 +136,7 @@ const Page = () => {
           name: decimalToAscii(artist.name),
           image: artist.artist_profile,
           song_count: artistStats.song_count,
+          address: address,
           registration_date: new Date(
             Number(artistStats.registration_date) * 1000
           ).toLocaleDateString(),
@@ -146,7 +151,7 @@ const Page = () => {
         setIsArtist(false)
       }
     } catch (e) {
-        setIsArtist(false)
+      setIsArtist(false)
       console.log(e)
     } finally {
       setArtistLoading(false)
@@ -165,14 +170,13 @@ const Page = () => {
       fecthUserProfile()
       fetchArtistProfile()
     }
-  }, [address])
+  }, [address, router])
 
   const formatIpfsUrl = (url) => {
     if (!url) return 'https://via.placeholder.com/150'
     return `https://${url}`
   }
-
-  if(!address){
+  if (!address) {
     return (
       <div className='flex items-center justify-center min-h-screen bg-gray-900 text-white'>
         <h1 className='text-2xl font-bold'>Please connect your wallet</h1>
@@ -180,99 +184,92 @@ const Page = () => {
     )
   }
 
-  if(!isRegistered){
-    return (
-      <div className='flex items-center justify-center min-h-screen bg-gray-900 text-white'>
-        <h1 className='text-2xl font-bold'>Please register to view your profile</h1>
-        <Link href={'/user'} className='ml-4 text-purple-400 underline'>
-            Register
-        </Link>
-      </div>
-    )
-  }
-
   return (
     <div className='min-h-screen bg-gray-900 text-white'>
       {/* Navigation Bar */}
-      <div className='bg-gray-800 border-b border-gray-700'>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-          <div className='flex justify-between h-16'>
-            <div className='flex items-center'>
-              <h1 className='text-xl font-bold text-purple-400'>Profile</h1>
-            </div>
-            <div className='flex items-center'>
-              {artistLoading ? (
-                <div className='flex items-center text-sm text-gray-400'>
-                  <svg
-                    className='animate-spin h-5 w-5 mr-2'
-                    xmlns='http://www.w3.org/2000/svg'
-                    fill='none'
-                    viewBox='0 0 24 24'>
-                    <circle
-                      className='opacity-25'
-                      cx='12'
-                      cy='12'
-                      r='10'
-                      stroke='currentColor'
-                      strokeWidth='4'></circle>
-                    <path
-                      className='opacity-75'
-                      fill='currentColor'
-                      d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
-                  </svg>
-                  Checking artist status...
-                </div>
-              ) : isArtist ? (
-                <div className='flex items-center'>
-                  <span
-                    className={`mr-2 text-sm ${
-                      mode === 'user'
-                        ? 'text-purple-400 font-medium'
-                        : 'text-gray-400'
-                    }`}>
-                    User
-                  </span>
-                  <div
-                    onClick={() => setMode(mode === 'user' ? 'artist' : 'user')}
-                    className='relative inline-flex h-6 w-11 items-center rounded-full bg-gray-700 cursor-pointer'>
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
-                        mode === 'artist' ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
+      {isRegistered && (
+        <div className='bg-gray-800 border-b border-gray-700'>
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+            <div className='flex justify-between h-16'>
+              <div className='flex items-center'>
+                <h1 className='text-xl font-bold text-purple-400'>Profile</h1>
+              </div>
+              <div className='flex items-center'>
+                {artistLoading ? (
+                  <div className='flex items-center text-sm text-gray-400'>
+                    <svg
+                      className='animate-spin h-5 w-5 mr-2'
+                      xmlns='http://www.w3.org/2000/svg'
+                      fill='none'
+                      viewBox='0 0 24 24'>
+                      <circle
+                        className='opacity-25'
+                        cx='12'
+                        cy='12'
+                        r='10'
+                        stroke='currentColor'
+                        strokeWidth='4'></circle>
+                      <path
+                        className='opacity-75'
+                        fill='currentColor'
+                        d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
+                    </svg>
+                    Checking artist status...
                   </div>
-                  <span
-                    className={`ml-2 text-sm ${
-                      mode === 'artist'
-                        ? 'text-purple-400 font-medium'
-                        : 'text-gray-400'
-                    }`}>
-                    Artist
-                  </span>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setIsModalOpen(true)}
-                  className='bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-full font-medium flex items-center transition-colors'>
-                  <svg
-                    className='w-5 h-5 mr-1'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                    xmlns='http://www.w3.org/2000/svg'>
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth='2'
-                      d='M12 6v6m0 0v6m0-6h6m-6 0H6'></path>
-                  </svg>
-                  Register as Artist
-                </button>
-              )}
+                ) : isArtist ? (
+                  <div className='flex items-center'>
+                    <span
+                      className={`mr-2 text-sm ${
+                        mode === 'user'
+                          ? 'text-purple-400 font-medium'
+                          : 'text-gray-400'
+                      }`}>
+                      User
+                    </span>
+                    <div
+                      onClick={() =>
+                        setMode(mode === 'user' ? 'artist' : 'user')
+                      }
+                      className='relative inline-flex h-6 w-11 items-center rounded-full bg-gray-700 cursor-pointer'>
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
+                          mode === 'artist' ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </div>
+                    <span
+                      className={`ml-2 text-sm ${
+                        mode === 'artist'
+                          ? 'text-purple-400 font-medium'
+                          : 'text-gray-400'
+                      }`}>
+                      Artist
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setIsModalOpen(true)}
+                    className='bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-full font-medium flex items-center transition-colors'>
+                    <svg
+                      className='w-5 h-5 mr-1'
+                      fill='none'
+                      stroke='currentColor'
+                      viewBox='0 0 24 24'
+                      xmlns='http://www.w3.org/2000/svg'>
+                      <path
+                        strokeLinecap='round'
+                        strokeLinejoin='round'
+                        strokeWidth='2'
+                        d='M12 6v6m0 0v6m0-6h6m-6 0H6'></path>
+                    </svg>
+                    Register as Artist
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Content */}
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
@@ -282,6 +279,17 @@ const Page = () => {
               <div className='w-12 h-12 border-4 border-t-purple-500 border-purple-200/20 rounded-full animate-spin'></div>
               <p className='mt-4 text-gray-400'>Loading profile...</p>
             </div>
+          </div>
+        ) : !isRegistered ? (
+          <div className='flex items-center justify-center min-h-screen bg-gray-900 text-white'>
+            <h1 className='text-2xl font-bold'>
+              Please register to view your profile
+            </h1>
+            <Link
+              href={'/user'}
+              className='ml-4 text-purple-400 underline'>
+              Register
+            </Link>
           </div>
         ) : mode === 'user' ? (
           // User profile view
@@ -516,7 +524,7 @@ const Page = () => {
                 <div className='h-24 w-24 rounded-full overflow-hidden bg-gray-700 mr-6 border-2 border-purple-500'>
                   <img
                     src={formatIpfsUrl(artistProfile?.image)}
-                    alt={artistProfile?.name || "artist"}
+                    alt={artistProfile?.name || 'artist'}
                     className='h-full w-full object-cover'
                   />
                 </div>
@@ -553,22 +561,40 @@ const Page = () => {
                     </div>
                   </div>
                 </div>
-                <Link
-                  href='/songs/upload'
-                  className='bg-purple-600 hover:bg-purple-700 text-white py-2 px-6 rounded-full font-medium flex items-center transition-colors ml-4'>
-                  <svg
-                    className='w-5 h-5 mr-1'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'>
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth='2'
-                      d='M12 4v16m8-8H4'></path>
-                  </svg>
-                  Upload Song
-                </Link>
+                <div className='flex items-center space-x-3 ml-4'>
+                  <Link
+                    href='/start/upload'
+                    className='bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-full font-medium flex items-center transition-colors'>
+                    <svg
+                      className='w-5 h-5 mr-1'
+                      fill='none'
+                      stroke='currentColor'
+                      viewBox='0 0 24 24'>
+                      <path
+                        strokeLinecap='round'
+                        strokeLinejoin='round'
+                        strokeWidth='2'
+                        d='M12 4v16m8-8H4'></path>
+                    </svg>
+                    Upload Song
+                  </Link>
+                  <Link
+                    href='/collab'
+                    className='bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-full font-medium flex items-center transition-colors'>
+                    <svg
+                      className='w-5 h-5 mr-1'
+                      fill='none'
+                      stroke='currentColor'
+                      viewBox='0 0 24 24'>
+                      <path
+                        strokeLinecap='round'
+                        strokeLinejoin='round'
+                        strokeWidth='2'
+                        d='M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'></path>
+                    </svg>
+                    Create Collab
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -610,7 +636,7 @@ const Page = () => {
                   Start sharing your music with the world!
                 </p>
                 <Link
-                  href='/songs/upload'
+                  href='/start/upload'
                   className='inline-block mt-4 px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors'>
                   Upload Your First Song
                 </Link>
